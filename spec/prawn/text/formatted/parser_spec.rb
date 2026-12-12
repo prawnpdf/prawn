@@ -132,6 +132,20 @@ describe Prawn::Text::Formatted::Parser do
       )
     end
 
+    it 'keeps the enclosing font after a nested font tag with ' \
+      'different attributes closes' do
+      string =
+        "<font name='Courier'>a<font size='20'>b</font>c</font>"
+      array = described_class.format(string)
+      expect(array.map { |frag| frag[:text] }).to eq(%w[a b c])
+      expect(array[0][:font]).to eq('Courier')
+      expect(array[0][:size]).to be_nil
+      expect(array[1][:font]).to eq('Courier')
+      expect(array[1][:size]).to eq(20)
+      expect(array[2][:font]).to eq('Courier')
+      expect(array[2][:size]).to be_nil
+    end
+
     it 'handles links' do
       string = "<link href='http://example.com'>external link</link>"
       array = described_class.format(string)
