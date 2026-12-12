@@ -234,17 +234,22 @@ module Prawn
               # color = { :r => 255, :g => 255, :b => 255 }
               # color = { :c => 100, :m => 100, :y => 100, :k => 100 }
             when /^<font[^>]*>$/
+              # Push onto all three stacks on every opening tag so that
+              # </font> can pop them in lock-step. Attributes that are not
+              # specified inherit the value of the enclosing font.
               matches = /name="([^"]*)"/.match(token) ||
                 /name='([^']*)'/.match(token)
-              fonts << matches[1] unless matches.nil?
+              fonts << (matches.nil? ? fonts.last : matches[1])
 
               matches = /size="([^"]*)"/.match(token) ||
                 /size='([^']*)'/.match(token)
-              sizes << Float(matches[1]) unless matches.nil?
+              sizes << (matches.nil? ? sizes.last : Float(matches[1]))
 
               matches = /character_spacing="([^"]*)"/.match(token) ||
                 /character_spacing='([^']*)'/.match(token)
-              character_spacings << Float(matches[1]) unless matches.nil?
+              character_spacings << (
+                matches.nil? ? character_spacings.last : Float(matches[1])
+              )
             else
               string = unescape(token)
               array << {
