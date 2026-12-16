@@ -592,6 +592,24 @@ describe Prawn::Document do
       expect(pdf).to have_received(:text_box).with('test, 1', height: 50)
     end
 
+    it 'restores the page and cursor when the last page is skipped' do
+      4.times { pdf.start_new_page }
+      pdf.move_cursor_to(150)
+
+      pdf.number_pages('<page>', page_filter: :odd, at: [0, 20])
+
+      expect([pdf.page_number, pdf.cursor]).to eq([4, 150])
+    end
+
+    it 'restores the cursor when numbering ends on the current page' do
+      pdf.start_new_page
+      pdf.move_cursor_to(150)
+
+      pdf.number_pages('<page>', at: [0, 20])
+
+      expect(pdf.cursor).to eq(150)
+    end
+
     it 'must print each page if given the :all page_filter' do
       10.times { pdf.start_new_page }
       allow(pdf).to receive(:text_box)
