@@ -64,8 +64,10 @@ module Prawn
     # If the current font is a built-in one, although the string must be encoded
     # as UTF-8, only characters that are available in WinAnsi are allowed.
     #
-    # If an empty box is rendered to your PDF instead of the character you
-    # wanted it usually means the current font doesn't include that character.
+    # An empty box usually means the current font lacks a glyph. UTF-8 text
+    # needs no fallback fonts if the current font covers every character.
+    # Otherwise, choose a font with the required glyphs or use
+    # `:fallback_fonts` to supply the missing ones.
     #
     # @param string [String]
     # @param options [Hash{Symbol => any}]
