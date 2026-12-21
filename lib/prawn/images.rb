@@ -107,7 +107,7 @@ module Prawn
         x, y = map_to_absolute(options[:at])
       else
         x, y = image_position(w, h, options)
-        move_text_position(h)
+        move_down(h)
       end
 
       # add a reference to the image object to the current page
@@ -141,9 +141,13 @@ module Prawn
     end
 
     def image_position(width, height, options)
+      # Flow once, before computing coordinates. An image taller than an
+      # empty page or column cannot gain any space by advancing again.
+      bounds.move_past_bottom if y < bounds.absolute_top && overruns_page?(height)
+
       options[:position] ||= :left
 
-      y =
+      image_y =
         case options[:vposition]
         when :top
           bounds.absolute_top
@@ -154,7 +158,7 @@ module Prawn
         when Numeric
           bounds.absolute_top - options[:vposition]
         else
-          determine_y_with_page_flow(height)
+          y
         end
 
       x =
@@ -169,14 +173,7 @@ module Prawn
           options[:position] + bounds.left_side
         end
 
-      [x, y]
-    end
-
-    def determine_y_with_page_flow(height)
-      if overruns_page?(height)
-        bounds.move_past_bottom
-      end
-      y
+      [x, image_y]
     end
 
     def overruns_page?(height)

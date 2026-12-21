@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Avoid blank pages before oversized images
+
+An image taller than a page or column now stays at the top of an empty one.
+After existing content, it advances at most once. The requested dimensions are preserved.
+
+([#942](https://github.com/prawnpdf/prawn/issues/942))
+
 ## PrawnPDF 2.5.0
 
 ### Full font embedding
