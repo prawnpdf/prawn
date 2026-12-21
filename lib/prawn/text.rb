@@ -684,18 +684,5 @@ module Prawn
       @indent_paragraphs = options[:indent_paragraphs]
       options.delete(:indent_paragraphs)
     end
-
-    def move_text_position(amount)
-      bottom =
-        if @bounding_box.stretchy?
-          @margin_box.absolute_bottom
-        else
-          @bounding_box.absolute_bottom
-        end
-
-      @bounding_box.move_past_bottom if (y - amount) < bottom
-
-      self.y -= amount
-    end
   end
 end

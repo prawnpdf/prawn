@@ -155,6 +155,30 @@ describe Prawn::Images do
     expect(hash[pages[1]][:Resources][:XObject].keys).to eq([:I2])
   end
 
+  it 'places an oversized image on the first page without adding blank pages' do
+    pdf.image(filename, width: 100, height: pdf.bounds.height + 10)
+
+    expect(pdf.page_count).to eq(1)
+    expect(pdf.cursor).to eq(-10)
+  end
+
+  it 'moves an oversized image past existing content only once' do
+    pdf.text('Introduction')
+    pdf.image(filename, width: 100, height: pdf.bounds.height + 10)
+
+    expect(pdf.page_count).to eq(2)
+    expect(pdf.cursor).to eq(-10)
+  end
+
+  it 'keeps an oversized image in the first empty column' do
+    pdf.column_box([0, pdf.cursor], width: pdf.bounds.width, height: 100, columns: 2) do
+      pdf.image(filename, width: 50, height: 110)
+
+      expect(pdf.page_count).to eq(1)
+      expect(pdf.bounds.left).to eq(0)
+    end
+  end
+
   it 'does not flow an image to a new page if it will fit on one page' do
     pdf.image(filename, fit: [400, 400])
     pdf.image(filename, fit: [400, 400])
