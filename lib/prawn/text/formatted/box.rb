@@ -315,8 +315,11 @@ module Prawn
             x =
               if @direction == :ltr
                 @at[0]
-              else
+              elsif word_spacing.zero?
                 @at[0] + @width - line_width
+              else
+                # line_width is the width before the spaces were stretched
+                @at[0] + @width - available_width
               end
           else
             raise ArgumentError,

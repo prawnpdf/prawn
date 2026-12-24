@@ -137,6 +137,20 @@ describe Prawn::Text::Box do
       contents = PDF::Inspector::Text.analyze(pdf.render)
       expect(contents.word_spacing).to be_empty
     end
+
+    it 'keeps right-to-left lines inside the box' do
+      string = 'hello world ' * 10
+      options = { document: pdf, at: [100, pdf.bounds.top], width: 200, align: :justify, direction: :rtl }
+      text_box = described_class.new(string, options)
+      text_box.render
+      contents = PDF::Inspector::Text.analyze(pdf.render)
+      *stretched, last = contents.positions.map { |x, _y| x - pdf.bounds.absolute_left }
+      last_width = pdf.width_of(text_box.text.lines.last, kerning: true)
+
+      expect(stretched).to_not be_empty
+      expect(stretched).to all(be_within(0.001).of(100))
+      expect(last).to be_within(0.001).of(300 - last_width)
+    end
   end
 
   describe '#height without leading' do
