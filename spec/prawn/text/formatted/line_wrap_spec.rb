@@ -261,6 +261,20 @@ describe Prawn::Text::Formatted::LineWrap do
       expect(res1).to eq(res2)
     end
 
+    it 'does not count the character spacing around a soft hyphen twice' do
+      pdf.font('Courier')
+      string = pdf.font.normalize_encoding("ab#{Prawn::Text::SHY}cd#{Prawn::Text::SHY}ef ghi jk")
+      arranger.format_array = [{ text: string }]
+      pdf.character_spacing(3) do
+        line_wrap.wrap_line(
+          arranger: arranger,
+          width: 100, # 10 characters: 10 * 7.2 + 9 * 3
+          document: pdf,
+        )
+      end
+      expect(arranger.line).to eq('abcdef ghi')
+    end
+
     it 'does not display soft hyphens except at the end of a line for more than one element in format_array',
       issue: 347 do
       pdf.font("#{Prawn::DATADIR}/fonts/DejaVuSans.ttf")

@@ -905,6 +905,39 @@ describe Prawn::Text::Box do
       text_box.render
       expect(text_box.text).to eq("hello\nworld")
     end
+
+    it 'counts the spacing between words when wrapping' do
+      pdf.font('Courier')
+      text_box = described_class.new(
+        'one two six',
+        width: 100, # 10 characters: 10 * 7.2 + 9 * 3
+        character_spacing: 3,
+        document: pdf,
+      )
+      text_box.render
+      expect(text_box.text).to eq("one two\nsix")
+    end
+
+    it 'counts the spacing between characters when breaking a word', issue: 875 do
+      pdf.font('Courier')
+      text_box = described_class.new(
+        '1234567890',
+        size: 20,
+        width: 100, # 6 characters: 6 * 12 + 5 * 4
+        character_spacing: 4,
+        document: pdf,
+      )
+      text_box.render
+      expect(text_box.text).to eq("123456\n7890")
+    end
+
+    it 'fits text into a box of the same width' do
+      width = nil
+      pdf.character_spacing(3) { width = pdf.width_of('hello big world', kerning: true) }
+      text_box = described_class.new('hello big world', width: width, character_spacing: 3, document: pdf)
+      text_box.render
+      expect(text_box.text).to eq('hello big world')
+    end
   end
 
   describe 'wrapping' do

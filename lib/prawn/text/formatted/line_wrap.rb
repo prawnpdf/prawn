@@ -107,17 +107,17 @@ module Prawn
                 if segment == zero_width_space(segment.encoding)
                   0
                 else
-                  @document.width_of(segment, kerning: @kerning)
+                  width_of(segment, kerning: @kerning)
                 end
 
               if @accumulated_width + segment_width <= @width
                 @accumulated_width += segment_width
+                @fragment_output += segment
                 shy = soft_hyphen(segment.encoding)
                 if segment[-1] == shy
-                  sh_width = @document.width_of(shy, kerning: @kerning)
+                  sh_width = width_of(shy, kerning: @kerning)
                   @accumulated_width -= sh_width
                 end
-                @fragment_output += segment
               else
                 if @accumulated_width.zero? && @line_contains_more_than_one_word
                   @line_contains_more_than_one_word = false
@@ -217,7 +217,8 @@ module Prawn
         def initialize_line(options)
           @document = options[:document]
           @kerning = options[:kerning]
-          @width = options[:width]
+          # Leave some room for float errors, the width is added up in pieces
+          @width = options[:width] + 0.0001
 
           @disable_wrap_by_char = options[:disable_wrap_by_char]
 
@@ -303,6 +304,14 @@ module Prawn
           end
         end
 
+        # Width of the next piece of the fragment. Prawn::Document#width_of leaves
+        # out the character spacing between this piece and the previous one.
+        def width_of(string, options = {})
+          width = @document.width_of(string, options)
+          width += @document.character_spacing unless @fragment_output.empty?
+          width
+        end
+
         def end_of_the_line_reached(segment)
           update_line_status_based_on_last_output
           unless @disable_wrap_by_char || @line_contains_more_than_one_word
@@ -319,7 +328,7 @@ module Prawn
 
         def append_char(char)
           # kerning doesn't make sense in the context of a single character
-          char_width = @document.width_of(char)
+          char_width = width_of(char)
 
           if @accumulated_width + char_width <= @width
             @accumulated_width += char_width
