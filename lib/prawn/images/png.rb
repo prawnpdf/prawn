@@ -100,6 +100,13 @@ module Prawn
             @interlace_method = values[6]
           when 'PLTE'
             @palette << data.read(chunk_size)
+          when 'iCCP'
+            if chunk_size <= MAX_ICC_SIZE && !defined?(@icc_profile)
+              @icc_profile = read_iccp(data.read(chunk_size))
+            else
+              @icc_profile = nil
+              data.seek(chunk_size, IO::SEEK_CUR)
+            end
           when 'IDAT'
             @img_data << data.read(chunk_size)
           when 'tRNS'
@@ -226,9 +233,7 @@ module Prawn
         }
 
         # sort out the colours of the image
-        if palette.empty?
-          obj.data[:ColorSpace] = color
-        else
+        if color_type == 3
           # embed the colour palette in the PDF as an object stream
           palette_obj = document.ref!({})
           palette_obj << palette
@@ -236,10 +241,12 @@ module Prawn
           # build the color space array for the image
           obj.data[:ColorSpace] = [
             :Indexed,
-            :DeviceRGB,
+            document.image_color_space(:DeviceRGB, @icc_profile),
             (palette.size / 3) - 1,
             palette_obj,
           ]
+        else
+          obj.data[:ColorSpace] = document.image_color_space(color, @icc_profile)
         end
 
         # *************************************
@@ -309,6 +316,31 @@ module Prawn
       end
 
       private
+
+      # Bound optional metadata to 16 MiB, enough for even a full set of
+      # 255 JPEG APP2 segments. Check the limit as the data is inflated.
+      MAX_ICC_SIZE = 16 * 1024 * 1024
+      private_constant :MAX_ICC_SIZE
+
+      def read_iccp(chunk)
+        separator = chunk.index("\0")
+        return unless separator&.between?(1, 79)
+        return unless chunk.getbyte(separator + 1)&.zero?
+
+        compressed = chunk.byteslice(separator + 2..)
+        inflater = Zlib::Inflate.new
+        profile = ''.b
+        inflater.inflate(compressed) do |part|
+          return nil if profile.bytesize + part.bytesize > MAX_ICC_SIZE
+
+          profile << part
+        end
+        profile if inflater.finished? && inflater.total_in == compressed.bytesize
+      rescue Zlib::Error
+        nil
+      ensure
+        inflater&.close
+      end
 
       def split_image_data
         alpha_bytes = bits / 8

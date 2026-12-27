@@ -12,6 +12,8 @@ module Prawn
     # Add the image at `file` to the current page. Currently only JPG and
     # PNG files are supported. (Note that processing PNG images with alpha
     # channels can be processor and memory intensive.)
+    # Compatible embedded ICC profiles are preserved in the image colour
+    # space. Images without a usable profile keep their device colour space.
     #
     # If only one of `:width` or `:height` are provided, the image will be
     # scaled proportionally. When both are provided, the image will be stretched
@@ -92,6 +94,38 @@ module Prawn
       end
 
       [image_obj, info]
+    end
+
+    # ISO 32000-1, 8.6.5.5. The image and the profile must agree on the
+    # number and meaning of the colour components. Ignore unusable metadata
+    # without changing the original device colour space.
+    # @private
+    def image_color_space(device, profile)
+      return device unless profile && profile.bytesize >= 132
+      return device unless profile.unpack1('N') == profile.bytesize
+      return device unless profile.byteslice(36, 4) == 'acsp'
+      return device unless %w[scnr mntr prtr spac].include?(profile.byteslice(12, 4))
+      return device unless ['XYZ ', 'Lab '].include?(profile.byteslice(20, 4))
+
+      tag_count = profile.byteslice(128, 4).unpack1('N')
+      return device unless tag_count.between?(1, (profile.bytesize - 132) / 12)
+
+      components = { DeviceGray: 1, DeviceRGB: 3, DeviceCMYK: 4 }
+      signatures = { DeviceGray: 'GRAY', DeviceRGB: 'RGB ', DeviceCMYK: 'CMYK' }
+      return device unless profile.byteslice(16, 4) == signatures.fetch(device)
+
+      version = profile.getbyte(8)
+      return device unless [2, 4].include?(version)
+
+      @icc_profiles ||= {}
+      @icc_profiles[profile] ||=
+        begin
+          renderer.min_version(version == 4 ? 1.7 : 1.5)
+          reference = ref!(N: components.fetch(device), Alternate: device)
+          reference << profile
+          reference.stream.compress!
+          [:ICCBased, reference]
+        end
     end
 
     # Given a PDF image resource `pdf_obj` that has been added to the page's

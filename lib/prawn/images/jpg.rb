@@ -58,21 +58,29 @@ module Prawn
       def initialize(data)
         super()
         @data = data
-        d = StringIO.new(@data)
-        d.binmode
-
-        c_marker = 0xff # Section marker.
-        d.seek(2) # Skip the first two bytes of JPEG identifier.
-        loop do
-          marker, code, length = d.read(4).unpack('CCn')
-          raise FormatError, 'JPEG marker not found!' if marker != c_marker
-
+        fragments = {}
+        count = nil
+        invalid = false
+        each_header(data) do |code, section|
           if JPEG_SOF_BLOCKS.include?(code)
-            @bits, @height, @width, @channels = d.read(6).unpack('CnnC')
-            break
+            @bits, @height, @width, @channels = section.unpack('CnnC')
+          elsif code == 0xe2 && section.start_with?("ICC_PROFILE\0")
+            # APP2 fragments are numbered from one, not necessarily in order.
+            index, total = section.byteslice(12..).unpack('CC')
+            count ||= total
+            if !total || total != count || !index.between?(1, count) ||
+                fragments.key?(index)
+              invalid = true
+            elsif !invalid
+              fragments[index] = section.byteslice(14..)
+            end
           end
+        end
 
-          d.seek(length - 2, IO::SEEK_CUR)
+        raise FormatError, 'JPEG marker not found!' unless @channels
+
+        if !invalid && count && fragments.size == count
+          @icc_profile = fragments.sort.map(&:last).join
         end
       end
 
@@ -97,7 +105,7 @@ module Prawn
         obj = document.ref!(
           Type: :XObject,
           Subtype: :Image,
-          ColorSpace: color_space,
+          ColorSpace: document.image_color_space(color_space, @icc_profile),
           BitsPerComponent: bits,
           Width: width,
           Height: height,
@@ -113,6 +121,30 @@ module Prawn
         obj.stream << @data
         obj.stream.filters << :DCTDecode
         obj
+      end
+
+      private
+
+      # APP2 can follow the frame header. Stop at the first scan so that
+      # entropy-coded image data is never interpreted as metadata.
+      def each_header(data)
+        io = StringIO.new(data)
+        io.binmode
+        io.seek(2) # Skip SOI
+        while io.getbyte == 0xff
+          code = io.getbyte
+          code = io.getbyte while code == 0xff
+          break if !code || code == 0xda || code == 0xd9
+
+          length = io.read(2)&.unpack1('n')
+          break if !length || length < 2 || length - 2 > io.size - io.pos
+
+          if code == 0xe2 || JPEG_SOF_BLOCKS.include?(code)
+            yield(code, io.read(length - 2))
+          else
+            io.seek(length - 2, IO::SEEK_CUR)
+          end
+        end
       end
     end
 
