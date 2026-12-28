@@ -107,6 +107,12 @@ describe Prawn::Font do
     it 'does not treat minus as if it were a hyphen', issue: 578 do
       expect(pdf.width_of('-0.75')).to be < pdf.width_of('25.00')
     end
+
+    it 'measures Ÿ with the Ydieresis AFM width for built-in fonts', issue: 1404 do
+      pdf.font('Helvetica')
+      expect(pdf.width_of("\u0178")).to eq(pdf.width_of('Y'))
+      expect(pdf.width_of("\u0178")).to_not(eq(pdf.width_of("\u00FF")))
+    end
   end
 
   describe '#font_size' do

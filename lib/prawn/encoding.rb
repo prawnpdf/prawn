@@ -51,7 +51,7 @@ module Prawn
         .notdef quoteleft quoteright quotedblleft
         quotedblright bullet endash emdash
         tilde trademark scaron guilsinglright
-        oe .notdef zcaron ydieresis
+        oe .notdef zcaron Ydieresis
 
         space exclamdown cent sterling
         currency yen brokenbar section
