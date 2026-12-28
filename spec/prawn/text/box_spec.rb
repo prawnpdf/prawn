@@ -22,6 +22,18 @@ describe Prawn::Text::Box do
     expect(text_box.leading).to eq(20)
   end
 
+  it 'keeps soft hyphens when a line moves to the next page', issue: 1133 do
+    unprinted = pdf.text_box("hello#{Prawn::Text::SHY}world", height: 1)
+    pdf.start_new_page
+    remainder = pdf.text_box(
+      unprinted,
+      width: pdf.width_of('hellow'),
+      height: pdf.font.height,
+    )
+
+    expect(remainder).to eq('world')
+  end
+
   it 'is able to set text direction document-wide' do
     pdf.text_direction(:rtl)
     pdf.text_direction = :rtl

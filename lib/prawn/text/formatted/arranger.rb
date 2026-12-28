@@ -282,8 +282,7 @@ module Prawn
           # rubocop: disable Lint/AssignmentInCondition
           while fragment = retrieve_fragment
             # rubocop: enable Lint/AssignmentInCondition
-            fragment.include_trailing_white_space!
-            new_unconsumed << fragment.format_state.merge(text: fragment.text)
+            new_unconsumed << fragment.repack
           end
           @unconsumed = new_unconsumed.concat(@unconsumed)
         end

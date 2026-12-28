@@ -6,6 +6,16 @@ describe Prawn::Text::Formatted::Box do
   let(:pdf) { create_pdf }
 
   describe 'wrapping' do
+    it 'returns unprinted fragments before applying line-specific formatting' do
+      pdf.font("#{Prawn::DATADIR}/fonts/DejaVuSans.ttf")
+      fragments = [
+        { text: "hello#{Prawn::Text::ZWSP}world", color: '2266CC' },
+        { text: 'abc ', direction: :rtl },
+      ]
+
+      expect(pdf.formatted_text_box(fragments, height: 1)).to eq(fragments)
+    end
+
     it 'does not wrap between two fragments' do
       texts = [
         { text: 'Hello ' },

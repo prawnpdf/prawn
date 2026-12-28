@@ -192,6 +192,17 @@ module Prawn
           @text = process_text(@original_text)
         end
 
+        # Return the original text for another layout pass. The next line
+        # can break at a different point or have a different direction.
+        #
+        # @return [Hash]
+        def repack
+          fragment = @format_state.merge(text: @original_text)
+          fragment.delete(:exclude_trailing_white_space)
+          fragment.delete(:normalized_soft_hyphen)
+          fragment
+        end
+
         # Number of spaces in the text.
         #
         # @return [Integer]
